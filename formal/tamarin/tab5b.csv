@@ -1,0 +1,12 @@
+theory,lemma,role,property,expected,verdict,steps,status,theory_user_sys_s,theory_md5
+acm_restart.spthy,key_secret,helper,node key never known to the attacker,verified,verified,2,OK,5.07,bc1e6f382a95c68b0677c737fc580a65
+acm_restart.spthy,disk_covers_accepted,helper,disk bound >= every accepted seq (induction),verified,verified,74,OK,5.07,bc1e6f382a95c68b0677c737fc580a65
+acm_restart.spthy,ram_covers_accepted,helper,RAM state >= every accepted seq (induction),verified,verified,132,OK,5.07,bc1e6f382a95c68b0677c737fc580a65
+acm_restart.spthy,agreement,main,accepted frame was sent with the same seq and payload,verified,verified,5,OK,5.07,bc1e6f382a95c68b0677c737fc580a65
+acm_restart.spthy,no_replay,main,"Q3: the same frame is never accepted twice, restarts included",verified,verified,4,OK,5.07,bc1e6f382a95c68b0677c737fc580a65
+acm_restart.spthy,seq_unique,main,"Q3 strong: a seq is accepted at most once, restarts included",verified,verified,4,OK,5.07,bc1e6f382a95c68b0677c737fc580a65
+T1X_executable.spthy,executable,sanity,"accept, restart, accept reachable",verified,verified,22,OK,8.53,a0edf6b8b7c080fa3bc6fc6f5445284a
+TC1_ram_only.spthy,no_replay,target,F1 (no disk state): replay after a restart,falsified,falsified,25,OK,67.84,98d06ad592adbb2b6c5209570074d2c8
+TC1_ram_only.spthy,seq_unique,target,F1 (no disk state): seq accepted twice,falsified,falsified,26,OK,67.84,98d06ad592adbb2b6c5209570074d2c8
+TC2_write_after_commit.spthy,no_replay,target,W19 (disk written after the commit): replay after a restart,falsified,falsified,14,OK,20.49,ec6107690247c6cb15ed48749ce39006
+TC2_write_after_commit.spthy,seq_unique,target,W19: seq accepted twice,falsified,falsified,15,OK,20.49,ec6107690247c6cb15ed48749ce39006

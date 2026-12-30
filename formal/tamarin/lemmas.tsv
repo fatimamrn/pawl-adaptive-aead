@@ -1,0 +1,12 @@
+# Expected verdict of every Tamarin lemma
+acm_restart.spthy	key_secret	helper	node key never known to the attacker	verified
+acm_restart.spthy	disk_covers_accepted	helper	disk bound >= every accepted seq (induction)	verified
+acm_restart.spthy	ram_covers_accepted	helper	RAM state >= every accepted seq (induction)	verified
+acm_restart.spthy	agreement	main	accepted frame was sent with the same seq and payload	verified
+acm_restart.spthy	no_replay	main	Q3: the same frame is never accepted twice, restarts included	verified
+acm_restart.spthy	seq_unique	main	Q3 strong: a seq is accepted at most once, restarts included	verified
+T1X_executable.spthy	executable	sanity	accept, restart, accept reachable	verified
+TC1_ram_only.spthy	no_replay	target	F1 (no disk state): replay after a restart	falsified
+TC1_ram_only.spthy	seq_unique	target	F1 (no disk state): seq accepted twice	falsified
+TC2_write_after_commit.spthy	no_replay	target	W19 (disk written after the commit): replay after a restart	falsified
+TC2_write_after_commit.spthy	seq_unique	target	W19: seq accepted twice	falsified

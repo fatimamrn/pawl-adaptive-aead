@@ -1,0 +1,14 @@
+panel,series,t_s,y
+a,floor,0.19,1
+a,floor,16.06,2
+a,floor,316.09,1
+a,floor,336.06,1
+a,floor,479.99,1
+a,rank,0.19,1
+a,rank,16.06,2
+a,rank,316.09,2
+a,rank,336.06,3
+a,rank,479.99,3
+a,clinical_level,0.19,0
+a,clinical_level,16.06,1
+a,clinical_level,316.09,0

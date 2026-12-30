@@ -1,0 +1,53 @@
+model,k,id,role,property,expected,verdict,status,model_user_sys_s,model_md5
+acm_frames.pv,1,Q1,main,secrecy of the medical samples,true,true,OK,0.076,ebf6e711cc3c348006a9b918ab6b85c8
+acm_frames.pv,2,Q2,main,"secrecy of every key K_{p,e,d} of an honest node",true,true,OK,0.076,ebf6e711cc3c348006a9b918ab6b85c8
+acm_frames.pv,3,Q3-up,main,"uplink agreement on (id, e, s, p, k, c, theta, m)",true,true,OK,0.076,ebf6e711cc3c348006a9b918ab6b85c8
+acm_frames.pv,4,Q3-down,main,"downlink agreement on (id, e, s, type, theta)",true,true,OK,0.076,ebf6e711cc3c348006a9b918ab6b85c8
+acm_frames.pv,5,Q4,main,security floor of every accepted uplink frame,true,true,OK,0.076,ebf6e711cc3c348006a9b918ab6b85c8
+acm_frames.pv,6,S-up,sanity,uplink acceptance reachable,false,false,OK,0.076,ebf6e711cc3c348006a9b918ab6b85c8
+acm_frames.pv,7,S-down,sanity,downlink acceptance reachable,false,false,OK,0.076,ebf6e711cc3c348006a9b918ab6b85c8
+acm_replay.pv,1,L-mono,main,lemma: accepted sequence numbers strictly increase (induction),true,true,OK,0.050,aaeded9a598eab9b023b0be6337ed6d9
+acm_replay.pv,2,Q3-agr,main,agreement: accepted frame was sent with the same seq,true,true,OK,0.050,aaeded9a598eab9b023b0be6337ed6d9
+acm_replay.pv,3,Q3-replay,main,anti-replay: a seq is accepted at most once,true,true,OK,0.050,aaeded9a598eab9b023b0be6337ed6d9
+acm_replay.pv,4,S-acc,sanity,acceptance reachable,false,false,OK,0.050,aaeded9a598eab9b023b0be6337ed6d9
+acm_fs.pv,1,Q5,main,forward secrecy: epoch-0 samples secret after PRK_1 leak,true,true,OK,0.020,6ccf18e49cd3e4c793b6ec9c2cd55771
+acm_fs.pv,2,S-e0,sanity,epoch-0 frames sent,false,false,OK,0.020,6ccf18e49cd3e4c793b6ec9c2cd55771
+acm_fs.pv,3,S-e1,sanity,epoch-1 frames sent,false,false,OK,0.020,6ccf18e49cd3e4c793b6ec9c2cd55771
+NC1_profile_unbound.pv,1,Q1,other,-,true,true,OK,0.068,6373069bbabeaf45db3e77ec5fde1146
+NC1_profile_unbound.pv,2,Q2,other,-,true,true,OK,0.068,6373069bbabeaf45db3e77ec5fde1146
+NC1_profile_unbound.pv,3,Q3-up,target,header downgrade accepted,false,false,OK,0.068,6373069bbabeaf45db3e77ec5fde1146
+NC1_profile_unbound.pv,4,Q3-down,other,-,true,true,OK,0.068,6373069bbabeaf45db3e77ec5fde1146
+NC1_profile_unbound.pv,5,Q4,other,-,true,true,OK,0.068,6373069bbabeaf45db3e77ec5fde1146
+NC1_profile_unbound.pv,6,S-up,sanity,-,false,false,OK,0.068,6373069bbabeaf45db3e77ec5fde1146
+NC1_profile_unbound.pv,7,S-down,sanity,-,false,false,OK,0.068,6373069bbabeaf45db3e77ec5fde1146
+NC2_no_floor_check.pv,1,Q1,other,-,true,true,OK,0.075,082c9b74b6ab487ebad8f3aa7b853cda
+NC2_no_floor_check.pv,2,Q2,other,-,true,true,OK,0.075,082c9b74b6ab487ebad8f3aa7b853cda
+NC2_no_floor_check.pv,3,Q3-up,other,-,true,true,OK,0.075,082c9b74b6ab487ebad8f3aa7b853cda
+NC2_no_floor_check.pv,4,Q3-down,other,-,true,true,OK,0.075,082c9b74b6ab487ebad8f3aa7b853cda
+NC2_no_floor_check.pv,5,Q4,target,frame below the floor accepted,false,false,OK,0.075,082c9b74b6ab487ebad8f3aa7b853cda
+NC2_no_floor_check.pv,6,S-up,sanity,-,false,false,OK,0.075,082c9b74b6ab487ebad8f3aa7b853cda
+NC2_no_floor_check.pv,7,S-down,sanity,-,false,false,OK,0.075,082c9b74b6ab487ebad8f3aa7b853cda
+NC3_direction_unbound.pv,1,Q1,other,-,true,true,OK,0.080,0664f1f6c38f3b0392987760e8194727
+NC3_direction_unbound.pv,2,Q2,other,-,true,true,OK,0.080,0664f1f6c38f3b0392987760e8194727
+NC3_direction_unbound.pv,3,Q3-up,other,-,true,true,OK,0.080,0664f1f6c38f3b0392987760e8194727
+NC3_direction_unbound.pv,4,Q3-down,target,reflection blocked by the payload format,true,true,OK,0.080,0664f1f6c38f3b0392987760e8194727
+NC3_direction_unbound.pv,5,Q4,other,-,true,true,OK,0.080,0664f1f6c38f3b0392987760e8194727
+NC3_direction_unbound.pv,6,S-up,sanity,-,false,false,OK,0.080,0664f1f6c38f3b0392987760e8194727
+NC3_direction_unbound.pv,7,S-down,sanity,-,false,false,OK,0.080,0664f1f6c38f3b0392987760e8194727
+NC4_no_freshness_check.pv,1,L-mono,target,one frame accepted twice (trace),false,false,OK,0.069,c4f5cc6b12395b2b15eff3d2406250ff
+NC4_no_freshness_check.pv,2,Q3-agr,other,-,true,true,OK,0.069,c4f5cc6b12395b2b15eff3d2406250ff
+NC4_no_freshness_check.pv,3,Q3-replay,target,no longer proved,cannot,cannot,OK,0.069,c4f5cc6b12395b2b15eff3d2406250ff
+NC4_no_freshness_check.pv,4,S-acc,sanity,-,false,false,OK,0.069,c4f5cc6b12395b2b15eff3d2406250ff
+NC5_old_prk_leaked.pv,1,Q5,target,PRK_0 reveals the epoch-0 samples,false,false,OK,0.020,257cdf7c2fc128811a718d5c29296977
+NC5_old_prk_leaked.pv,2,S-e0,sanity,-,false,false,OK,0.020,257cdf7c2fc128811a718d5c29296977
+NC5_old_prk_leaked.pv,3,S-e1,sanity,-,false,false,OK,0.020,257cdf7c2fc128811a718d5c29296977
+NC6_no_post_compromise.pv,1,Q5-pcs,target,PRK_1 reveals the epoch-2 samples (stated limitation),false,false,OK,0.024,a4f1f545e61e4f51725f4baf59d096d8
+NC6_no_post_compromise.pv,2,S-e0,sanity,-,false,false,OK,0.024,a4f1f545e61e4f51725f4baf59d096d8
+NC6_no_post_compromise.pv,3,S-e1,sanity,-,false,false,OK,0.024,a4f1f545e61e4f51725f4baf59d096d8
+NC7_downlink_unauthenticated.pv,1,Q1,other,-,true,true,OK,0.078,493537e129886a95a26f8508942eb5d2
+NC7_downlink_unauthenticated.pv,2,Q2,other,-,true,true,OK,0.078,493537e129886a95a26f8508942eb5d2
+NC7_downlink_unauthenticated.pv,3,Q3-up,other,-,true,true,OK,0.078,493537e129886a95a26f8508942eb5d2
+NC7_downlink_unauthenticated.pv,4,Q3-down,target,forged ALERT/HEARTBEAT accepted (attack A3),false,false,OK,0.078,493537e129886a95a26f8508942eb5d2
+NC7_downlink_unauthenticated.pv,5,Q4,other,-,true,true,OK,0.078,493537e129886a95a26f8508942eb5d2
+NC7_downlink_unauthenticated.pv,6,S-up,sanity,-,false,false,OK,0.078,493537e129886a95a26f8508942eb5d2
+NC7_downlink_unauthenticated.pv,7,S-down,sanity,-,false,false,OK,0.078,493537e129886a95a26f8508942eb5d2

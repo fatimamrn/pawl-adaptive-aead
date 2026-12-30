@@ -1,0 +1,13 @@
+node,form,result,frames
+b482,genuine,OK,78210
+b482,old epoch,EEPOCH,78210
+b482,one bit changed,EAUTH,78210
+b482,other profile,EAUTH,78210
+b482,same frame again,EREPLAY,78210
+b482,unknown profile,EFORMAT,78210
+b568,genuine,OK,78210
+b568,old epoch,EEPOCH,78210
+b568,one bit changed,EAUTH,78210
+b568,other profile,EAUTH,78210
+b568,same frame again,EREPLAY,78210
+b568,unknown profile,EFORMAT,78210

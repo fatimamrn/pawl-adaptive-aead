@@ -1,0 +1,46 @@
+(* NC5_old_prk_leaked: negative control generated from acm_fs.pv by make_controls.py.
+   Expected: Q5 false: PRK_0 reveals the epoch-0 samples. *)
+(* Forward secrecy between two epochs. *)
+
+free c: channel.
+
+type seed.
+type prk.
+type key.
+type profile.
+type dir.
+
+const P5: profile.
+const UP: dir.
+
+free salt: bitstring.
+free samples0: bitstring [private].
+free samples1: bitstring [private].
+
+fun extract(bitstring, seed): prk.
+fun ratchet(prk): prk.
+fun kdf_key(prk, profile, dir): key.
+fun kdf_iv(prk, profile, dir): bitstring.
+fun mknonce(bitstring, nat): bitstring.
+fun aead_enc(key, bitstring, bitstring, bitstring): bitstring.
+reduc forall k: key, n: bitstring, ad: bitstring, m: bitstring;
+  aead_dec(k, n, ad, aead_enc(k, n, ad, m)) = m.
+
+event Sent(nat).
+
+(* Q5 forward secrecy: the epoch-0 samples are secret even after the *)
+query attacker(samples0).
+(* sanity: frames of both epochs are sent *)
+query event(Sent(0)).
+query event(Sent(1)).
+
+let Frames(pr: prk, e: nat, data: bitstring) =
+  ! in(c, (p: profile, s: nat));
+  event Sent(e);
+  out(c, ((p, e, s), aead_enc(kdf_key(pr, p, UP), mknonce(kdf_iv(pr, p, UP), s), (p, e, s), data))).
+
+process
+  new ms: seed;
+  let prk0 = extract(salt, ms) in
+  let prk1 = ratchet(prk0) in
+  ( Frames(prk0, 0, samples0) | Frames(prk1, 1, samples1) | phase 1; out(c, prk0) )

@@ -1,0 +1,53 @@
+# Expected verdict of every ProVerif query
+acm_frames.pv	1	Q1	main	secrecy of the medical samples	true
+acm_frames.pv	2	Q2	main	secrecy of every key K_{p,e,d} of an honest node	true
+acm_frames.pv	3	Q3-up	main	uplink agreement on (id, e, s, p, k, c, theta, m)	true
+acm_frames.pv	4	Q3-down	main	downlink agreement on (id, e, s, type, theta)	true
+acm_frames.pv	5	Q4	main	security floor of every accepted uplink frame	true
+acm_frames.pv	6	S-up	sanity	uplink acceptance reachable	false
+acm_frames.pv	7	S-down	sanity	downlink acceptance reachable	false
+acm_replay.pv	1	L-mono	main	lemma: accepted sequence numbers strictly increase (induction)	true
+acm_replay.pv	2	Q3-agr	main	agreement: accepted frame was sent with the same seq	true
+acm_replay.pv	3	Q3-replay	main	anti-replay: a seq is accepted at most once	true
+acm_replay.pv	4	S-acc	sanity	acceptance reachable	false
+acm_fs.pv	1	Q5	main	forward secrecy: epoch-0 samples secret after PRK_1 leak	true
+acm_fs.pv	2	S-e0	sanity	epoch-0 frames sent	false
+acm_fs.pv	3	S-e1	sanity	epoch-1 frames sent	false
+NC1_profile_unbound.pv	1	Q1	other	-	true
+NC1_profile_unbound.pv	2	Q2	other	-	true
+NC1_profile_unbound.pv	3	Q3-up	target	header downgrade accepted	false
+NC1_profile_unbound.pv	4	Q3-down	other	-	true
+NC1_profile_unbound.pv	5	Q4	other	-	true
+NC1_profile_unbound.pv	6	S-up	sanity	-	false
+NC1_profile_unbound.pv	7	S-down	sanity	-	false
+NC2_no_floor_check.pv	1	Q1	other	-	true
+NC2_no_floor_check.pv	2	Q2	other	-	true
+NC2_no_floor_check.pv	3	Q3-up	other	-	true
+NC2_no_floor_check.pv	4	Q3-down	other	-	true
+NC2_no_floor_check.pv	5	Q4	target	frame below the floor accepted	false
+NC2_no_floor_check.pv	6	S-up	sanity	-	false
+NC2_no_floor_check.pv	7	S-down	sanity	-	false
+NC3_direction_unbound.pv	1	Q1	other	-	true
+NC3_direction_unbound.pv	2	Q2	other	-	true
+NC3_direction_unbound.pv	3	Q3-up	other	-	true
+NC3_direction_unbound.pv	4	Q3-down	target	reflection blocked by the payload format	true
+NC3_direction_unbound.pv	5	Q4	other	-	true
+NC3_direction_unbound.pv	6	S-up	sanity	-	false
+NC3_direction_unbound.pv	7	S-down	sanity	-	false
+NC4_no_freshness_check.pv	1	L-mono	target	one frame accepted twice (trace)	false
+NC4_no_freshness_check.pv	2	Q3-agr	other	-	true
+NC4_no_freshness_check.pv	3	Q3-replay	target	no longer proved	cannot
+NC4_no_freshness_check.pv	4	S-acc	sanity	-	false
+NC5_old_prk_leaked.pv	1	Q5	target	PRK_0 reveals the epoch-0 samples	false
+NC5_old_prk_leaked.pv	2	S-e0	sanity	-	false
+NC5_old_prk_leaked.pv	3	S-e1	sanity	-	false
+NC6_no_post_compromise.pv	1	Q5-pcs	target	PRK_1 reveals the epoch-2 samples (stated limitation)	false
+NC6_no_post_compromise.pv	2	S-e0	sanity	-	false
+NC6_no_post_compromise.pv	3	S-e1	sanity	-	false
+NC7_downlink_unauthenticated.pv	1	Q1	other	-	true
+NC7_downlink_unauthenticated.pv	2	Q2	other	-	true
+NC7_downlink_unauthenticated.pv	3	Q3-up	other	-	true
+NC7_downlink_unauthenticated.pv	4	Q3-down	target	forged ALERT/HEARTBEAT accepted (attack A3)	false
+NC7_downlink_unauthenticated.pv	5	Q4	other	-	true
+NC7_downlink_unauthenticated.pv	6	S-up	sanity	-	false
+NC7_downlink_unauthenticated.pv	7	S-down	sanity	-	false

@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Run the Tamarin models and compare the verdicts with lemmas.tsv."""
+
+import collections
+import csv
+import hashlib
+import os
+import re
+import resource
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MAIN = "acm_restart.spthy"
+LINE = re.compile(
+    r"^  (\w+) \((all-traces|exists-trace)\): (verified|falsified - found trace|"
+    r"analysis incomplete)( \((\d+) steps\))?$"
+)
+WORD = {
+    "verified": "verified",
+    "falsified - found trace": "falsified",
+    "analysis incomplete": "incomplete",
+}
+
+
+def md5(path: str) -> str:
+    with open(path, "rb") as f:
+        return hashlib.md5(f.read()).hexdigest()
+
+
+def main() -> int:
+    tam = os.environ.get("TAMARIN", "tamarin-prover")
+    mdir = os.environ.get("MAUDE_DIR", "/usr/bin")
+    env = dict(os.environ, LC_ALL="C.UTF-8", PATH=mdir + os.pathsep + os.environ.get("PATH", ""))
+    r = subprocess.run(
+        [tam, "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env
+    )
+    ver = r.stdout.splitlines()
+    tv = next((l for l in ver if l.startswith("Tamarin version ")), "")
+    mv = next((l for l in ver if l.startswith("Maude version ")), "")
+    if tv != "Tamarin version 1.12.0" or mv != "Maude version 3.5.1" or "3.5.1. OK." not in ver:
+        print(f"TAMARIN FAIL: Tamarin 1.12.0 with Maude 3.5.1 not found ({tv!r}, {mv!r})")
+        return 1
+    var = os.path.join(HERE, "variants")
+    r = subprocess.run(
+        [sys.executable, os.path.join(HERE, "make_variants.py"), var],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    if r.returncode != 0:
+        print(r.stdout + "TAMARIN FAIL: make_variants.py")
+        return 1
+    expected: collections.OrderedDict[str, list[tuple[str, str, str, str]]] = (
+        collections.OrderedDict()
+    )
+    with open(os.path.join(HERE, "lemmas.tsv")) as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            th, lemma, role, prop, verdict = line.rstrip("\n").split("\t")
+            expected.setdefault(th, []).append((lemma, role, prop, verdict))
+    logs = os.path.join(HERE, "logs")
+    os.makedirs(logs, exist_ok=True)
+    rows, ok_all = [], True
+    print(f"{tv}  {mv}")
+    for th, lemmas in expected.items():
+        path = os.path.join(HERE, th) if th == MAIN else os.path.join(var, th)
+        r0 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        t0 = time.perf_counter()
+        r = subprocess.run(
+            [tam, "--prove", os.path.basename(path)],
+            cwd=os.path.dirname(path),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            env=env,
+        )
+        wall = time.perf_counter() - t0
+        r1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        cpu = (r1.ru_utime - r0.ru_utime) + (r1.ru_stime - r0.ru_stime)
+        out = r.stdout
+        with open(os.path.join(logs, th[:-6] + ".log"), "w") as f:
+            f.write(
+                f"# {tv}\n# {mv}\n# theory {th} md5 {md5(path)}\n"
+                f"# exit {r.returncode}  user+sys {cpu:.2f} s  wall {wall:.2f} s\n"
+            )
+            f.write(out)
+        summary = out[out.find("summary of summaries") :] if "summary of summaries" in out else ""
+        got = collections.OrderedDict()
+        for l in summary.splitlines():
+            m = LINE.match(l)
+            if m:
+                got[m.group(1)] = (WORD[m.group(3)], m.group(5) or "")
+        problems = []
+        if r.returncode != 0:
+            problems.append(f"exit {r.returncode}")
+        if "All wellformedness checks were successful." not in out:
+            problems.append("wellformedness warning")
+        if list(got) != [x[0] for x in lemmas]:
+            problems.append(f"lemmas {list(got)}")
+        for lemma, role, prop, verdict in lemmas:
+            v, steps = got.get(lemma, ("missing", ""))
+            st = "OK" if v == verdict else "DIFF"
+            if st == "DIFF":
+                problems.append(f"{lemma} {v} (expected {verdict})")
+            rows.append([th, lemma, role, prop, verdict, v, steps, st, f"{cpu:.2f}", md5(path)])
+        ok = not problems
+        ok_all &= ok
+        print(
+            f"{'OK  ' if ok else 'FAIL'} {th:30s} {len(got)} lemmas  {cpu:.2f} s"
+            + ("" if ok else "  " + "; ".join(problems))
+        )
+    with open(os.path.join(HERE, "tab5b.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(
+            [
+                "theory",
+                "lemma",
+                "role",
+                "property",
+                "expected",
+                "verdict",
+                "steps",
+                "status",
+                "theory_user_sys_s",
+                "theory_md5",
+            ]
+        )
+        w.writerows(rows)
+    with open(os.path.join(HERE, "tab5b.tex"), "w") as f:
+        f.write(
+            "% generated by formal/tamarin/run_tamarin.py; time = user+sys of the whole theory\n"
+        )
+        f.write(
+            "\\begin{tabular}{lllrr}\n\\hline\nTheory & Lemma & Verdict & Steps & Time (s)\\\\\n\\hline\n"
+        )
+        for x in rows:
+            name = x[0][:-6].replace("_", "\\_")
+            f.write(f"{name} & {x[1].replace('_', chr(92) + '_')} & {x[5]} & {x[6]} & {x[8]}\\\\\n")
+        f.write("\\hline\n\\end{tabular}\n")
+    n_ok = sum(1 for x in rows if x[7] == "OK")
+    print(f"{'TAMARIN PASS' if ok_all else 'TAMARIN FAIL'} {n_ok}/{len(rows)} verdicts as expected")
+    return 0 if ok_all else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

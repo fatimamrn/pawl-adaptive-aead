@@ -1,0 +1,91 @@
+theory acm_restart
+begin
+
+/* Anti-replay of the gateway across restarts. */
+
+builtins: symmetric-encryption, natural-numbers
+
+tactic: state
+presort: s
+prio:
+    regex "St\(.*@ #j"
+prio:
+    regex "Disk\(.*#j" | regex "Ram\(.*#j"
+deprio:
+    regex "Disk\(" | regex "Ram\(" | regex "KU\(" | regex "Frame\("
+
+tactic: ram
+presort: s
+prio:
+    regex "St\(.*@ #j"
+prio:
+    regex "Ram\(.*#j"
+deprio:
+    regex "Disk\(" | regex "Ram\(" | regex "KU\(" | regex "Frame\("
+
+rule Init:
+    [ Fr(~nid), Fr(~k) ]
+  --[ Init(~nid, ~k) ]->
+    [ !Key(~nid, ~k), Ram(~nid, %1), Disk(~nid, %1), Out(~nid) ]
+
+rule Send:
+    [ !Key(nid, k), Fr(~m), In(%s) ]
+  --[ Sent(nid, k, %s, ~m) ]->
+    [ Out(<nid, %s, senc(<%s, ~m>, k)>) ]
+
+// AEAD verification of a received frame
+rule Receive:
+    [ !Key(nid, k), In(<nid, %s, senc(<%s, m>, k)>) ]
+  -->
+    [ !Frame(nid, k, %s, m) ]
+
+// write-ahead: a frame above the disk bound first raises the bound on disk (no acceptance)
+rule Persist:
+    [ Ram(nid, %last), Disk(nid, %b)[+], !Frame(nid, k, %s, m)[-] ]
+  --[ _restrict(%last << %s), _restrict(%b << %s), St(nid, %last, %b), Persist(nid) ]->
+    [ Ram(nid, %last), Disk(nid, %s %+ %1) ]
+
+// the gateway may raise the disk bound at any time (covers any k_up >= 1 by repetition)
+rule Extend:
+    [ Ram(nid, %last), Disk(nid, %b)[+] ]
+  --[ St(nid, %last, %b) ]->
+    [ Ram(nid, %last), Disk(nid, %b %+ %1) ]
+
+// commit: fresh with respect to RAM and covered by the disk bound (s <= b)
+rule Accept:
+    [ Ram(nid, %last), Disk(nid, %b)[+], !Frame(nid, k, %s, m)[-] ]
+  --[ _restrict(%last << %s), _restrict(%s << %b %+ %1), St(nid, %last, %b),
+      Accept(nid, k, %s, m) ]->
+    [ Ram(nid, %s), Disk(nid, %b) ]
+
+// restart: the RAM state is lost and rebuilt from the disk ('seq <= B rejected')
+rule Reboot:
+    [ Ram(nid, %last), Disk(nid, %b)[+] ]
+  --[ St(nid, %last, %b), Reboot(nid) ]->
+    [ Ram(nid, %b), Disk(nid, %b) ]
+
+// helper lemmas, all proved by Tamarin and then reused; St(nid, last, b) = state read by a rule
+lemma key_secret [reuse]:
+  "All nid k #i. Init(nid, k) @ #i ==> not (Ex #j. K(k) @ #j)"
+
+lemma disk_covers_accepted [use_induction, reuse, heuristic={state}]:
+  "All nid k %s m %l %b #i #j. Accept(nid, k, %s, m) @ #i & St(nid, %l, %b) @ #j & #i < #j
+     ==> %s << %b %+ %1"
+
+lemma ram_covers_accepted [use_induction, reuse, heuristic={ram}]:
+  "All nid k %s m %l %b #i #j. Accept(nid, k, %s, m) @ #i & St(nid, %l, %b) @ #j & #i < #j
+     ==> %s << %l %+ %1"
+
+// agreement: every accepted frame was sent with the same sequence number and payload
+lemma agreement:
+  "All nid k s m #i. Accept(nid, k, s, m) @ #i ==> Ex #j. Sent(nid, k, s, m) @ #j & #j < #i"
+
+// Q3 anti-replay across restarts: the same frame is never accepted twice
+lemma no_replay:
+  "All nid k s m #i #j. Accept(nid, k, s, m) @ #i & Accept(nid, k, s, m) @ #j ==> #i = #j"
+
+// stronger form: a sequence number is accepted at most once, whatever the payloads
+lemma seq_unique:
+  "All nid k s m m2 #i #j. Accept(nid, k, s, m) @ #i & Accept(nid, k, s, m2) @ #j ==> #i = #j"
+
+end

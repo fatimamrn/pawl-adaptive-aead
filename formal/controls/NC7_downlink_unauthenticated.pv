@@ -1,0 +1,106 @@
+(* NC7_downlink_unauthenticated: negative control generated from acm_frames.pv by make_controls.py.
+   Expected: Q3-down false: forged ALERT/HEARTBEAT accepted (attack A3). *)
+(* Frames in both directions: secrecy, agreement, security floor. *)
+
+free c: channel.
+
+type seed.
+type prk.
+type key.
+type profile.
+type dir.
+type nodeid.
+
+const P1, P2, P3, P4, P5: profile.
+const UP, DOWN: dir.
+
+free samples: bitstring [private].          (* medical samples carried by every uplink frame *)
+
+(* key schedule: one-way constructors (no inverse) *)
+fun extract(bitstring, seed): prk.
+fun chain(prk, nat): prk.
+fun kdf_key(prk, profile, dir): key.
+fun kdf_iv(prk, profile, dir): bitstring.
+fun mknonce(bitstring, nodeid, nat): bitstring.
+
+(* AEAD over (key, nonce, associated data, plaintext) *)
+fun aead_enc(key, bitstring, bitstring, bitstring): bitstring.
+reduc forall k: key, n: bitstring, ad: bitstring, m: bitstring;
+  aead_dec(k, n, ad, aead_enc(k, n, ad, m)) = m.
+
+(* security rank of the profiles *)
+fun rank(profile): nat
+reduc rank(P1) = 1
+otherwise rank(P2) = 2
+otherwise rank(P3) = 1
+otherwise rank(P4) = 2
+otherwise rank(P5) = 3.
+
+event UpSend(nodeid, nat, nat, profile, nat, nat, nat, bitstring).
+event UpAccept(nodeid, nat, nat, profile, nat, nat, nat, bitstring).
+event UpFloor(nat, nat).
+event DownSend(nodeid, nat, nat, nat, nat).
+event DownAccept(nodeid, nat, nat, nat, nat).
+
+(* Q1 secrecy of the medical samples *)
+query attacker(samples).
+query salt: bitstring, e: nat, p: profile, d: dir;
+  attacker(kdf_key(chain(extract(salt, new ms), e), p, d)).
+(* Q3-up agreement on every field, profile included (downgrade) *)
+query id: nodeid, e: nat, s: nat, p: profile, k: nat, cl: nat, th: nat, m: bitstring;
+  event(UpAccept(id, e, s, p, k, cl, th, m)) ==> event(UpSend(id, e, s, p, k, cl, th, m)).
+(* Q3-down agreement on the downlink messages (HEARTBEAT / ALERT, theta) *)
+query id: nodeid, e: nat, s: nat, ty: nat, th: nat;
+  event(DownAccept(id, e, s, ty, th)) ==> event(DownSend(id, e, s, ty, th)).
+(* Q4 security floor of every accepted uplink frame *)
+query r: nat, rm: nat; event(UpFloor(r, rm)) ==> r >= rm.
+(* sanity: the accepting branches are reachable *)
+query id: nodeid, e: nat, s: nat, p: profile, k: nat, cl: nat, th: nat, m: bitstring;
+  event(UpAccept(id, e, s, p, k, cl, th, m)).
+query id: nodeid, e: nat, s: nat, ty: nat, th: nat; event(DownAccept(id, e, s, ty, th)).
+
+(* node: uplink sender *)
+let NodeUp(id: nodeid, prk0: prk) =
+  ! in(c, (e: nat, s: nat, p: profile, k: nat, cl: nat, th: nat));
+  new m: bitstring;
+  let pr = chain(prk0, e) in
+  let hdr = (p, e, s) in
+  event UpSend(id, e, s, p, k, cl, th, m);
+  out(c, (hdr, aead_enc(kdf_key(pr, p, UP), mknonce(kdf_iv(pr, p, UP), id, s), (hdr, id),
+                        (k, cl, th, m, samples)))).
+
+(* gateway: uplink receiver with the security floor after decryption *)
+let GwUp(id: nodeid, prk0: prk) =
+  ! in(c, ((p: profile, e: nat, s: nat), ct: bitstring));
+  let pr = chain(prk0, e) in
+  let (k: nat, cl: nat, th: nat, m: bitstring, x: bitstring) =
+    aead_dec(kdf_key(pr, p, UP), mknonce(kdf_iv(pr, p, UP), id, s), ((p, e, s), id), ct) in
+  if k <= 2 && cl <= 2 && th <= 2 then
+  let rm = (if k = 0 && cl = 0 && th = 0 then 1 else 2) in
+  let r = rank(p) in
+  if r >= rm then
+  event UpFloor(r, rm);
+  event UpAccept(id, e, s, p, k, cl, th, m).
+
+(* gateway: downlink sender (always P5) *)
+let GwDown(id: nodeid, prk0: prk) =
+  ! in(c, (e: nat, s: nat, ty: nat, th: nat));
+  let pr = chain(prk0, e) in
+  let hdr = (P5, e, s) in
+  event DownSend(id, e, s, ty, th);
+  out(c, (hdr, aead_enc(kdf_key(pr, P5, DOWN), mknonce(kdf_iv(pr, P5, DOWN), id, s), (hdr, id),
+                        (ty, th)))).
+
+(* node: downlink receiver *)
+let NodeDown(id: nodeid, prk0: prk) =
+  ! in(c, ((p: profile, e: nat, s: nat), ct: bitstring));
+  let pr = chain(prk0, e) in
+  let (ty: nat, th: nat) =
+    ct in
+  if p = P5 && (ty = 1 || ty = 2) && th <= 2 then
+  event DownAccept(id, e, s, ty, th).
+
+process
+  ! (new ms: seed; new id: nodeid; in(c, salt: bitstring); out(c, id);
+     let prk0 = extract(salt, ms) in
+     (NodeUp(id, prk0) | GwUp(id, prk0) | GwDown(id, prk0) | NodeDown(id, prk0)))

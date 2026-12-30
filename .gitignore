@@ -1,0 +1,10 @@
+results/
+__pycache__/
+gateway/build/
+firmware/third_party/
+firmware/iot-lab-contiki-ng/
+firmware/apps/*/build/
+.venv/
+formal/logs/
+formal/tamarin/logs/
+*.tex

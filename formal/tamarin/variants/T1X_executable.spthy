@@ -1,0 +1,85 @@
+/* T1X_executable: generated from acm_restart.spthy by make_variants.py. exists-trace sanity on a restricted copy. */
+theory T1X_executable
+begin
+
+/* Anti-replay of the gateway across restarts. */
+
+builtins: symmetric-encryption, natural-numbers
+
+tactic: state
+presort: s
+prio:
+    regex "St\(.*@ #j"
+prio:
+    regex "Disk\(.*#j" | regex "Ram\(.*#j"
+deprio:
+    regex "Disk\(" | regex "Ram\(" | regex "KU\(" | regex "Frame\("
+
+tactic: ram
+presort: s
+prio:
+    regex "St\(.*@ #j"
+prio:
+    regex "Ram\(.*#j"
+deprio:
+    regex "Disk\(" | regex "Ram\(" | regex "KU\(" | regex "Frame\("
+
+rule Init:
+    [ Fr(~nid), Fr(~k) ]
+  --[ Init(~nid, ~k) ]->
+    [ !Key(~nid, ~k), Ram(~nid, %1), Disk(~nid, %1), Out(~nid) ]
+
+rule Send:
+    [ !Key(nid, k), Fr(~m), In(%s) ]
+  --[ Sent(nid, k, %s, ~m) ]->
+    [ Out(<nid, %s, senc(<%s, ~m>, k)>) ]
+
+// AEAD verification of a received frame
+rule Receive:
+    [ !Key(nid, k), In(<nid, %s, senc(<%s, m>, k)>) ]
+  -->
+    [ !Frame(nid, k, %s, m) ]
+
+// write-ahead: a frame above the disk bound first raises the bound on disk (no acceptance)
+rule Persist:
+    [ Ram(nid, %last), Disk(nid, %b)[+], !Frame(nid, k, %s, m)[-] ]
+  --[ _restrict(%last << %s), _restrict(%b << %s), St(nid, %last, %b), Persist(nid) ]->
+    [ Ram(nid, %last), Disk(nid, %s %+ %1) ]
+
+// commit: fresh with respect to RAM and covered by the disk bound (s <= b)
+rule Accept:
+    [ Ram(nid, %last), Disk(nid, %b)[+], !Frame(nid, k, %s, m)[-] ]
+  --[ _restrict(%last << %s), _restrict(%s << %b %+ %1), St(nid, %last, %b),
+      Accept(nid, k, %s, m) ]->
+    [ Ram(nid, %s), Disk(nid, %b) ]
+
+// restart: the RAM state is lost and rebuilt from the disk ('seq <= B rejected')
+rule Reboot:
+    [ Ram(nid, %last), Disk(nid, %b)[+] ]
+  --[ St(nid, %last, %b), Reboot(nid) ]->
+    [ Ram(nid, %b), Disk(nid, %b) ]
+
+// search bound (restrictions only remove traces: a trace found here is a trace of the
+// unrestricted theory)
+restriction single_node:
+  "All n1 k1 n2 k2 #a #b. Init(n1, k1) @ #a & Init(n2, k2) @ #b ==> #a = #b"
+
+restriction single_reboot:
+  "All n1 n2 #a #b. Reboot(n1) @ #a & Reboot(n2) @ #b ==> #a = #b"
+
+restriction bounded_accept:
+  "All n1 k1 s1 m1 n2 k2 s2 m2 n3 k3 s3 m3 #a #b #c.
+     Accept(n1, k1, s1, m1) @ #a & Accept(n2, k2, s2, m2) @ #b & Accept(n3, k3, s3, m3) @ #c
+     ==> #a = #b | #b = #c | #a = #c"
+
+restriction bounded_persist:
+  "All n1 n2 n3 #a #b #c. Persist(n1) @ #a & Persist(n2) @ #b & Persist(n3) @ #c
+     ==> #a = #b | #b = #c | #a = #c"
+
+lemma executable:
+  exists-trace
+  "Ex nid k m1 m2 #i #r #j.
+     Accept(nid, k, %1 %+ %1, m1) @ #i & Reboot(nid) @ #r
+     & Accept(nid, k, %1 %+ %1 %+ %1 %+ %1, m2) @ #j & #i < #r & #r < #j"
+
+end
